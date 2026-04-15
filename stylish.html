@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cashout & Live Odds Calculator</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+
+<style>
+:root{
+    --bg-grad-start: #f5f7fa;
+    --bg-grad-end: #c3cfe2;
+    --card-bg: #ffffff;
+    --muted: #415674;
+    --accent: #2874a6;
+    --accent-hover: #176087;
+    --input-bg: #f3f5fa;
+    --result-bg: #eaf2fb;
+    --text: #2d4566;
+}
+[data-theme="dark"]{
+    --bg-grad-start: #0f1724;
+    --bg-grad-end: #091226;
+    --card-bg: #071027;
+    --muted: #9fb3c6;
+    --accent: #1e90ff;
+    --accent-hover: #1b7fe6;
+    --input-bg: #081827;
+    --result-bg: #042b40;
+    --text: #d9eefc;
+}
+body{
+    margin:0;
+    font-family:Segoe UI;
+    background:linear-gradient(120deg,var(--bg-grad-start),var(--bg-grad-end));
+    display:flex;
+    justify-content:center;
+    padding:20px;
+}
+.container{
+    max-width:800px;
+    width:100%;
+    background:var(--card-bg);
+    padding:20px;
+    border-radius:12px;
+    display:grid;
+    grid-template-columns:1fr 300px;
+    gap:20px;
+}
+@media(max-width:800px){
+    .container{grid-template-columns:1fr;}
+}
+input,select{
+    width:100%;
+    padding:10px;
+    margin-top:5px;
+}
+button{
+    padding:10px;
+    margin-top:10px;
+    cursor:pointer;
+}
+.result-card{
+    background:var(--result-bg);
+    padding:15px;
+    border-radius:10px;
+}
+.preset-btn{
+    margin:4px;
+}
+.active{color:blue;font-weight:bold;}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div>
+<h2>Cashout Calculator</h2>
+
+<label>Stake</label>
+<input id="stake" type="number" placeholder="700">
+
+<label>Odds</label>
+<input id="odds" type="number" placeholder="2.32">
+
+<label>Profit %</label>
+
+<select id="profitPercent">
+<option value="0.03">3%</option>
+<option value="0.05">5%</option>
+<option value="0.10">10%</option>
+<option value="0.20">20%</option>
+<option value="0.25">25%</option>
+<option value="0.30">30%</option>
+<option value="0.40">40%</option>
+<option value="0.50" selected>50%</option>
+<option value="0.75">75%</option>
+<option value="1.00">100%</option>
+</select>
+
+<input id="percentSlider" type="range" min="3" max="100" step="1" value="50">
+
+<div>
+<button class="preset-btn" data-p="0.03">3%</button>
+<button class="preset-btn" data-p="0.05">5%</button>
+<button class="preset-btn" data-p="0.10">10%</button>
+<button class="preset-btn" data-p="0.20">20%</button>
+<button class="preset-btn" data-p="0.25">25%</button>
+<button class="preset-btn" data-p="0.30">30%</button>
+<button class="preset-btn" data-p="0.40">40%</button>
+<button class="preset-btn active" data-p="0.50">50%</button>
+<button class="preset-btn" data-p="0.75">75%</button>
+<button class="preset-btn" data-p="1.00">100%</button>
+</div>
+
+<button id="calcBtn">Calculate</button>
+<button id="resetBtn">Reset</button>
+
+</div>
+
+<div class="result-card">
+<h3>Result</h3>
+<p id="cashoutText">—</p>
+<p id="liveOddsText">—</p>
+<p id="breakdown"></p>
+</div>
+
+</div>
+
+<script>
+const stakeEl = document.getElementById('stake');
+const oddsEl = document.getElementById('odds');
+const percentSelect = document.getElementById('profitPercent');
+const slider = document.getElementById('percentSlider');
+const presetBtns = document.querySelectorAll('.preset-btn');
+
+function setActivePreset(p){
+    presetBtns.forEach(b=>b.classList.toggle('active', b.dataset.p===p));
+}
+
+function compute(stake, odds, percent){
+    const cashout = stake + (stake * percent);
+    const liveOdds = (stake * odds) / cashout;
+    return {cashout, liveOdds};
+}
+
+slider.addEventListener('input',()=>{
+    const v = parseInt(slider.value);
+
+    const allowed = [3,5,10,20,25,30,40,50,75,100];
+
+    const closest = allowed.reduce((a,b)=>
+        Math.abs(b-v)<Math.abs(a-v)?b:a
+    );
+
+    percentSelect.value = (closest/100).toFixed(2);
+    setActivePreset((closest/100).toFixed(2));
+});
+
+percentSelect.addEventListener('change',()=>{
+    slider.value = percentSelect.value * 100;
+    setActivePreset(percentSelect.value);
+});
+
+presetBtns.forEach(btn=>{
+    btn.onclick=()=>{
+        percentSelect.value = btn.dataset.p;
+        slider.value = btn.dataset.p*100;
+        setActivePreset(btn.dataset.p);
+    }
+});
+
+document.getElementById('calcBtn').onclick=()=>{
+    const stake = parseFloat(stakeEl.value);
+    const odds = parseFloat(oddsEl.value);
+    const percent = parseFloat(percentSelect.value);
+
+    if(!stake || !odds) return alert("Enter valid values");
+
+    const r = compute(stake,odds,percent);
+
+    document.getElementById('cashoutText').innerText =
+        "Cashout: "+r.cashout.toFixed(2);
+
+    document.getElementById('liveOddsText').innerText =
+        "Live Odds: "+r.liveOdds.toFixed(3);
+
+    document.getElementById('breakdown').innerText =
+        `Stake ${stake} | Odds ${odds} | ${percent*100}%`;
+};
+
+document.getElementById('resetBtn').onclick=()=>{
+    stakeEl.value="";
+    oddsEl.value="";
+};
+</script>
+
+</body>
+</html>
